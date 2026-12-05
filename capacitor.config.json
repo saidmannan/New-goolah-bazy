@@ -1,5 +1,11 @@
 {
   "appId": "com.goolahbazy.app",
   "appName": "Goolah Bazy",
-  "webDir": "www"
+  "webDir": "www",
+  "server": { "androidScheme": "https" },
+  "android": { "allowMixedContent": false },
+  "ios": { "contentInset": "never" },
+  "plugins": {
+    "SplashScreen": { "launchShowDuration": 0, "backgroundColor": "#1b2a41" }
+  }
 }

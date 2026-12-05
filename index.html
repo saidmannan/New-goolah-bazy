@@ -115,7 +115,7 @@ function step(dt){if(NG)return;
   if(d<2*BR&&d>1e-6){
    tmp.divideScalar(d);var ov=2*BR-d;A.p.addScaledVector(tmp,-ov/2);B.p.addScaledVector(tmp,ov/2);
    var rv=B.v.dot(tmp)-A.v.dot(tmp);
-   if(rv<0){var j2=-(1+.85)*rv/2;A.v.addScaledVector(tmp,-j2);B.v.addScaledVector(tmp,j2);A.rest=false;B.rest=false;onHit(A,B);sfx('hit',-rv/5);puff(A.p,0xffe9a0,12,2.8);
+   if(rv<0){var j2=-(1+.85)*rv/2;A.v.addScaledVector(tmp,-j2);B.v.addScaledVector(tmp,j2);A.rest=false;B.rest=false;onHit(A,B);sfx('hit',-rv/5);buzz(-rv>3?40:15);puff(A.p,0xffe9a0,12,2.8);
     if(A.team!==B.team){hits++;lastEv='ضربه به گله حریف!'}else lastEv='برخورد با هم‌تیمی'}
   }}
 }
@@ -279,7 +279,11 @@ wr.appendChild(rowOf('تعداد بازیکنان (بقیه با هوش مصنو
 wr.appendChild(rowOf('سختی',['آسان','متوسط','سخت'],function(){return dif},function(k){dif=k;db.textContent='سختی: '+dn[k]}));
 wr.appendChild(ct);wr.appendChild(cp);
 wr.appendChild(rowOf('میدان',ARN,function(){return arSel},function(k){applyArena(k)}));
-wr.appendChild(ob);ov.appendChild(wr);document.body.appendChild(ov);
+var APP_VERSION='1.0.0',CONTACT_EMAIL='',PRIVACY_URL='';
+var Hp=null;try{if(window.Capacitor&&Capacitor.registerPlugin)Hp=Capacitor.registerPlugin('Haptics')}catch(e){}
+function buzz(ms){try{if(Hp&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())Hp.impact({style:ms>30?'HEAVY':'MEDIUM'});else if(navigator.vibrate)navigator.vibrate(ms)}catch(e){}}
+function showAbout(){var o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:60;background:rgba(10,16,26,.94);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;overflow:auto;line-height:1.9';var t=document.createElement('div');t.style.cssText='max-width:420px;font-size:16px';t.textContent='گله‌بازی – نسخه '+APP_VERSION;o.appendChild(t);var d=document.createElement('div');d.style.cssText='max-width:420px;font-size:15px';d.textContent='حریم خصوصی: بازی تک‌نفره و محلی هیچ اطلاعات شخصی‌ای جمع‌آوری یا ارسال نمی‌کند و همه‌چیز روی همین دستگاه می‌ماند. این بازی برای کودکان زیر ۱۳ سال طراحی نشده است.';o.appendChild(d);if(CONTACT_EMAIL){var c=document.createElement('div');c.textContent='تماس: '+CONTACT_EMAIL;o.appendChild(c)}if(PRIVACY_URL){var pb=document.createElement('button');pb.textContent='سیاست حریم خصوصی';pb.onclick=function(){window.open(PRIVACY_URL,'_blank','noopener')};o.appendChild(pb)}var x=document.createElement('button');x.textContent='بستن';x.onclick=function(){o.remove()};o.appendChild(x);document.body.appendChild(o)}
+var ab2=document.createElement('button');ab2.textContent='درباره و حریم خصوصی';ab2.style.cssText='font-size:14px;padding:8px 16px;opacity:.85';ab2.onclick=showAbout;wr.appendChild(ob);wr.appendChild(ab2);ov.appendChild(wr);document.body.appendChild(ov);
 var fig=new THREE.Group(),skin=new THREE.MeshStandardMaterial({color:0xd9b38c,roughness:1}),shirt=new THREE.MeshStandardMaterial({color:0xd04a3a,roughness:1}),pants=new THREE.MeshStandardMaterial({color:0x2a2a30,roughness:1});
 [-.09,.09].forEach(function(x){var l=new THREE.Mesh(new THREE.CylinderGeometry(.06,.05,.8,10),pants);l.position.set(x,.4,0);fig.add(l);var sh2=new THREE.Mesh(new THREE.BoxGeometry(.1,.07,.22),new THREE.MeshStandardMaterial({color:0x222222,roughness:1}));sh2.position.set(x,.035,-.04);fig.add(sh2)});
 var torso=new THREE.Group();torso.position.set(0,.8,0);torso.rotation.x=-.6;fig.add(torso);
