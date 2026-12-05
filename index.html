@@ -288,7 +288,7 @@ function showAbout(){var o=document.createElement('div');o.style.cssText='positi
 var FB_CFG={apiKey:'AIzaSyCaZUyglcwnZh3NbYKuyAwID7BUIAR1seE',authDomain:'goolah-bazy.firebaseapp.com',databaseURL:'https://goolah-bazy-default-rtdb.europe-west1.firebasedatabase.app',projectId:'goolah-bazy',appId:'1:259086655634:web:33e9c2569c881a7d17864b'};
 var BAD_WORDS=['fuck','shit','bitch','asshole','کیر','کس','جنده','کونی','حرامزاده'];
 function cleanText(t){return t.split(/(\s+)/).map(function(w){var k=w.replace(/[.,!?؟،:;"'()\-_*]/g,'').toLowerCase();return BAD_WORDS.indexOf(k)>=0?'***':w}).join('')}
-function mk(tag,css,txt){var e=document.createElement(tag);if(css)e.style.cssText=css;if(txt)e.textContent=txt;return e}
+function mkEl(tag,css,txt){var e=document.createElement(tag);if(css)e.style.cssText=css;if(txt)e.textContent=txt;return e}
 function lsGet(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
 function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 var fbReady=null;
@@ -296,24 +296,24 @@ function fbInit(){if(fbReady)return fbReady;if(!window.firebase||!firebase.datab
 function genCode(){var A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',r='',b=new Uint8Array(6);crypto.getRandomValues(b);for(var i=0;i<6;i++)r+=A[b[i]%A.length];return r}
 var INP='font-size:16px;padding:10px 12px;border-radius:12px;border:0;text-align:center;width:230px;max-width:100%';
 function openOnline(){
- var o=mk('div','position:fixed;inset:0;z-index:70;background:rgba(10,16,26,.97);color:#fff;display:flex;flex-direction:column;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 20px) 16px 20px;overflow:auto;line-height:1.8;text-align:center');
+ var o=mkEl('div','position:fixed;inset:0;z-index:70;background:rgba(10,16,26,.97);color:#fff;display:flex;flex-direction:column;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 20px) 16px 20px;overflow:auto;line-height:1.8;text-align:center');
  document.body.appendChild(o);
- function closeBtn(){var x=mk('button','margin-top:6px','بستن');x.onclick=function(){o.remove()};o.appendChild(x)}
+ function closeBtn(){var x=mkEl('button','margin-top:6px','بستن');x.onclick=function(){o.remove()};o.appendChild(x)}
  function view(){
   o.textContent='';
-  o.appendChild(mk('div','font-size:22px;font-weight:bold','اتاق گفتگوی آنلاین'));
-  if(!window.firebase||!window.firebase.database){o.appendChild(mk('div','max-width:380px','این امکان فقط در اپ نصب‌شده کار می‌کند.'));closeBtn();return}
+  o.appendChild(mkEl('div','font-size:22px;font-weight:bold','اتاق گفتگوی آنلاین'));
+  if(!window.firebase||!window.firebase.database){o.appendChild(mkEl('div','max-width:380px','این امکان فقط در اپ نصب‌شده کار می‌کند.'));closeBtn();return}
   if(!lsGet('gb_terms',false)){
-   o.appendChild(mk('div','max-width:380px;font-size:15px','شرایط استفاده: در گفتگو محترمانه رفتار کن. توهین، تهدید، آزار و محتوای نامناسب ممنوع است. می‌توانی هر پیام را گزارش و هر کاربر را مسدود کنی. نام واقعی، شماره تلفن یا اطلاعات شخصی ننویس. این بازی برای کودکان زیر ۱۳ سال نیست. در گفتگو فقط نام مستعار و پیام‌های اتاق ذخیره می‌شود.'));
-   var ac=mk('button','',"می‌پذیرم");ac.onclick=function(){lsSet('gb_terms',true);view()};o.appendChild(ac);closeBtn();return}
-  var inp=mk('input',INP);inp.maxLength=20;inp.placeholder='نام مستعار (نه نام واقعی)';inp.value=lsGet('gb_name','');o.appendChild(inp);
-  var msg=mk('div','color:#ffd27a;min-height:26px;font-size:14px');
+   o.appendChild(mkEl('div','max-width:380px;font-size:15px','شرایط استفاده: در گفتگو محترمانه رفتار کن. توهین، تهدید، آزار و محتوای نامناسب ممنوع است. می‌توانی هر پیام را گزارش و هر کاربر را مسدود کنی. نام واقعی، شماره تلفن یا اطلاعات شخصی ننویس. این بازی برای کودکان زیر ۱۳ سال نیست. در گفتگو فقط نام مستعار و پیام‌های اتاق ذخیره می‌شود.'));
+   var ac=mkEl('button','',"می‌پذیرم");ac.onclick=function(){lsSet('gb_terms',true);view()};o.appendChild(ac);closeBtn();return}
+  var inp=mkEl('input',INP);inp.maxLength=20;inp.placeholder='نام مستعار (نه نام واقعی)';inp.value=lsGet('gb_name','');o.appendChild(inp);
+  var msg=mkEl('div','color:#ffd27a;min-height:26px;font-size:14px');
   function nm(){var n=inp.value.trim().slice(0,20);if(!n){msg.textContent='یک نام مستعار بنویس.';return null}lsSet('gb_name',n);return n}
-  var cr=mk('button','','ساخت اتاق جدید');
+  var cr=mkEl('button','','ساخت اتاق جدید');
   cr.onclick=function(){var n=nm();if(!n)return;msg.textContent='در حال اتصال…';fbInit().then(function(st){var code=genCode(),up={};up['host']=st.uid;up['created']=Date.now();up['members/'+st.uid]={name:n,ts:Date.now()};return st.db.ref('rooms/'+code).update(up).then(function(){openChat(o,st,code,n)})}).catch(function(){fbReady=null;msg.textContent='اتصال ناموفق بود. اینترنت را بررسی کن و دوباره بزن.'})};
   o.appendChild(cr);
-  var ci=mk('input',INP+';text-transform:uppercase;letter-spacing:4px');ci.maxLength=6;ci.placeholder='کد اتاق';o.appendChild(ci);
-  var jb=mk('button','','پیوستن با کد');
+  var ci=mkEl('input',INP+';text-transform:uppercase;letter-spacing:4px');ci.maxLength=6;ci.placeholder='کد اتاق';o.appendChild(ci);
+  var jb=mkEl('button','','پیوستن با کد');
   jb.onclick=function(){var n=nm();if(!n)return;var c=ci.value.trim().toUpperCase();if(!/^[A-Z0-9]{6}$/.test(c)){msg.textContent='کد اتاق ۶ حرف یا عدد است.';return}msg.textContent='در حال اتصال…';fbInit().then(function(st){return st.db.ref('rooms/'+c+'/members/'+st.uid).set({name:n,ts:Date.now()}).then(function(){openChat(o,st,c,n)})}).catch(function(){fbReady=null;msg.textContent='اتاق پیدا نشد یا اتصال ناموفق بود.'})};
   o.appendChild(jb);o.appendChild(msg);closeBtn()}
  view()}
@@ -331,23 +331,23 @@ function makeNet(st,code){
 function openChat(o,st,code,myName){
  o.textContent='';
  var ref=st.db.ref('rooms/'+code),blocked=lsGet('gb_block',[]),lastSend=0;
- var hd=mk('div','font-size:18px;font-weight:bold','کد اتاق: '+code);o.appendChild(hd);
- o.appendChild(mk('div','font-size:13px;opacity:.8','این کد را به دوستانت بده تا وارد شوند.'));
- var cnt=mk('div','font-size:13px;opacity:.8','');o.appendChild(cnt);
- var box=mk('div','width:100%;max-width:460px;flex:1;min-height:200px;overflow:auto;background:rgba(255,255,255,.08);border-radius:14px;padding:10px;text-align:right;font-size:15px');o.appendChild(box);
- var info=mk('div','font-size:13px;color:#ffd27a;min-height:20px');o.appendChild(info);
- var row=mk('div','display:flex;gap:8px;width:100%;max-width:460px');var ti=mk('input','flex:1;font-size:16px;padding:10px 12px;border-radius:12px;border:0');ti.maxLength=200;ti.placeholder='پیام…';
- var sb=mk('button','','ارسال');row.appendChild(ti);row.appendChild(sb);o.appendChild(row);
- var og=mk('button','font-size:16px;padding:10px 18px','شروع بازی آنلاین (همین اتاق)');og.onclick=startGame;o.appendChild(og);var cl=mk('button','','خروج از اتاق');o.appendChild(cl);
+ var hd=mkEl('div','font-size:18px;font-weight:bold','کد اتاق: '+code);o.appendChild(hd);
+ o.appendChild(mkEl('div','font-size:13px;opacity:.8','این کد را به دوستانت بده تا وارد شوند.'));
+ var cnt=mkEl('div','font-size:13px;opacity:.8','');o.appendChild(cnt);
+ var box=mkEl('div','width:100%;max-width:460px;flex:1;min-height:200px;overflow:auto;background:rgba(255,255,255,.08);border-radius:14px;padding:10px;text-align:right;font-size:15px');o.appendChild(box);
+ var info=mkEl('div','font-size:13px;color:#ffd27a;min-height:20px');o.appendChild(info);
+ var row=mkEl('div','display:flex;gap:8px;width:100%;max-width:460px');var ti=mkEl('input','flex:1;font-size:16px;padding:10px 12px;border-radius:12px;border:0');ti.maxLength=200;ti.placeholder='پیام…';
+ var sb=mkEl('button','','ارسال');row.appendChild(ti);row.appendChild(sb);o.appendChild(row);
+ var og=mkEl('button','font-size:16px;padding:10px 18px','شروع بازی آنلاین (همین اتاق)');og.onclick=startGame;o.appendChild(og);var cl=mkEl('button','','خروج از اتاق');o.appendChild(cl);
  function startGame(){chatQ.off();ref.child('members').off();o.remove();try{ov.remove()}catch(e){}window.GB_ROOM={join:function(){return Promise.resolve(makeNet(st,code))}};HUM=[true,true,true,true];started=true;aiBusy=false;lpT=-1;goOnline('r')}
  function addMsg(m){
   if(!m||typeof m.text!=='string'||typeof m.name!=='string'||blocked.indexOf(m.uid)>=0)return;
-  var line=mk('div','margin:6px 0;padding:6px 8px;border-radius:10px;background:rgba(255,255,255,.06)');line.setAttribute('data-uid',String(m.uid));
-  line.appendChild(mk('b','',m.name.slice(0,20)+': '));line.appendChild(mk('span','',m.text.slice(0,200)));
+  var line=mkEl('div','margin:6px 0;padding:6px 8px;border-radius:10px;background:rgba(255,255,255,.06)');line.setAttribute('data-uid',String(m.uid));
+  line.appendChild(mkEl('b','',m.name.slice(0,20)+': '));line.appendChild(mkEl('span','',m.text.slice(0,200)));
   if(m.uid!==st.uid){
-   var rp=mk('button','font-size:11px;padding:2px 8px;margin-inline-start:8px;opacity:.8','گزارش');
+   var rp=mkEl('button','font-size:11px;padding:2px 8px;margin-inline-start:8px;opacity:.8','گزارش');
    rp.onclick=function(){st.db.ref('reports').push({room:code,uid:m.uid,text:m.text.slice(0,200),by:st.uid,ts:Date.now()}).then(function(){info.textContent='گزارش ارسال شد. ممنون.'}).catch(function(){info.textContent='ارسال گزارش ناموفق بود.'})};
-   var bk=mk('button','font-size:11px;padding:2px 8px;margin-inline-start:4px;opacity:.8','مسدود');
+   var bk=mkEl('button','font-size:11px;padding:2px 8px;margin-inline-start:4px;opacity:.8','مسدود');
    bk.onclick=function(){if(blocked.indexOf(m.uid)<0){blocked.push(m.uid);lsSet('gb_block',blocked)}Array.prototype.slice.call(box.children).forEach(function(c){if(c.getAttribute('data-uid')===String(m.uid))c.remove()});info.textContent='این کاربر مسدود شد.'};
    line.appendChild(rp);line.appendChild(bk)}
   box.appendChild(line);box.scrollTop=box.scrollHeight}
