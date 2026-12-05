@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "engines": { "node": ">=22" },
+  "scripts": {
+    "capacitor:sync:after": "node icons.mjs"
+  },
   "dependencies": {
     "@capacitor/android": "^8.0.0",
     "@capacitor/app": "^8.0.0",
@@ -11,5 +14,8 @@
     "@capacitor/haptics": "^8.0.0",
     "@capacitor/splash-screen": "^8.0.0",
     "@capacitor/status-bar": "^8.0.0"
+  },
+  "devDependencies": {
+    "sharp": "^0.33.5"
   }
 }
