@@ -372,12 +372,50 @@ function openLobby(o,st,code,myName,size){
  var first=true,g0=null,goRef=base.child('game/go');
  function cleanup(){chatQ.off();base.child('members').off();goRef.off();base.child('seats').off()}
  if(size){info.textContent='منتظر بازیکنان دیگر… بازی خودکار شروع می‌شود.';base.child('seats').on('value',function(sn){var c=sn.numChildren();cnt.textContent='بازیکنان: '+c+' از '+size;if(c>=size&&!autoGo){autoGo=true;base.child('host').once('value').then(function(h){if(h.val()===st.uid)go.onclick()},function(){})}})}
- function enterGame(){if(entered)return;entered=true;cleanup();o.remove();try{ov.remove()}catch(e){}window.GB_NAME=myName;window.GB_ROOM={join:function(){return Promise.resolve(makeNet(st,code))}};HUM=[true,true,true,true];started=true;aiBusy=false;lpT=-1;goOnline('r')}
- goRef.on('value',function(sn){var v=sn.val();if(first){first=false;g0=v;return}if(v!==null&&v!==g0)enterGame()});
+ function enterGame(){if(entered)return;entered=true;cleanup();o.remove();try{ov.remove()}catch(e){}window.GB_NAME=myName;try{gameChat(st,code,myName)}catch(e){}window.GB_ROOM={join:function(){return Promise.resolve(makeNet(st,code))}};HUM=[true,true,true,true];started=true;aiBusy=false;lpT=-1;goOnline('r')}
+ goRef.on('value',function(sn){var v=sn.val();if(size){if(typeof v==='number'&&Math.abs(Date.now()-v)<120000)enterGame();return}if(first){first=false;g0=v;return}if(v!==null&&v!==g0)enterGame()});
  go.onclick=function(){info.textContent='در حال شروع…';goRef.set(Date.now()).catch(function(){info.textContent='شروع نشد. دوباره بزن.'})};
  function send(){var now=Date.now();if(now-lastSend<1200)return;var t=cleanText(ti.value.trim()).slice(0,200);if(!t)return;lastSend=now;ti.value='';base.child('chat').push({uid:st.uid,name:myName,text:t,ts:now}).catch(function(){info.textContent='ارسال ناموفق بود.'})}
  sb.onclick=send;ti.addEventListener('keydown',function(e){if(e.key==='Enter')send()});
- cl.onclick=function(){cleanup();base.child('members/'+st.uid).remove().catch(function(){}).then(function(){var sr=base.child('seats');sr.once('value').then(function(sn){sn.forEach(function(c){if(c.val()===st.uid)c.ref.remove().catch(function(){})})},function(){})});o.remove()}}
+ cl.onclick=function(){cleanup();if(size){st.db.ref('quick/'+size).transaction(function(cur){if(cur&&cur.c===code){return cur.n>1?{c:cur.c,n:cur.n-1,t:cur.t}:null}return cur}).catch(function(){})}base.child('members/'+st.uid).remove().catch(function(){}).then(function(){var sr=base.child('seats');sr.once('value').then(function(sn){sn.forEach(function(c){if(c.val()===st.uid)c.ref.remove().catch(function(){})})},function(){})});o.remove()}}
+var tbn2=null;
+function turnBanner(){
+ if(!tbn2){tbn2=mkEl('div','position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 10px);z-index:15;pointer-events:none;padding:8px 16px;border-radius:14px;font-size:17px;font-weight:bold;color:#fff;border:3px solid #fff;max-width:56vw;text-align:center;line-height:1.5;display:none');document.body.appendChild(tbn2)}
+ var ok=act&&!over&&(state==='aim'||state==='wind'||state==='fly'||state==='decide');
+ if(!ok){tbn2.style.display='none';return}
+ var i=act.idx,t='',my=false;
+ if(typeof NET!=='undefined'&&NET&&role){var SE=NG?((GS&&GS.sd)||{}):SEAT,who=null;Object.keys(SE).forEach(function(id){if((SE[id]||[]).indexOf(i)>=0)who=id});my=!!who&&who===myId;t=my?'🎯 نوبت شماست! – '+sn[i]:'⏳ نوبت '+((who&&NAMES[who])||'بازیکن')+' – '+sn[i]}
+ else{my=!isAI(act);t=my?'🎯 نوبت: '+sn[i]:'🤖 نوبت کامپیوتر – '+sn[i]}
+ tbn2.textContent=t;tbn2.style.background=my?'rgba(30,140,70,.92)':'rgba(20,28,40,.88)';tbn2.style.borderColor=act.team?'#6db3ff':'#ff7a6d';tbn2.style.display='block'}
+setInterval(turnBanner,300);
+function gameChat(st,code,name){
+ if(window.GB_GCHAT)return;window.GB_GCHAT=1;
+ var base=st.db.ref('rooms/'+code+'/chat'),blocked=lsGet('gb_block',[]),t0=Date.now(),unread=0,lastSend=0,openP=false,tt2=null;
+ var btn=mkEl('button','position:fixed;left:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 100px);z-index:40;font-size:22px;padding:10px 14px;border-radius:50%;border:3px solid #fff;background:#b07a3c;color:#fff','💬');
+ var badge=mkEl('span','position:absolute;top:-6px;right:-6px;background:#e53935;color:#fff;border-radius:10px;font-size:12px;padding:1px 6px;display:none','0');btn.appendChild(badge);
+ var toast=mkEl('div','position:fixed;left:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 160px);z-index:40;max-width:70vw;background:rgba(10,16,26,.9);color:#fff;border-radius:12px;padding:6px 12px;font-size:15px;display:none;pointer-events:none');
+ var pn=mkEl('div','position:fixed;left:0;right:0;bottom:0;height:46vh;z-index:45;background:rgba(10,16,26,.97);color:#fff;display:none;flex-direction:column;padding:10px 10px calc(env(safe-area-inset-bottom,0px) + 10px);gap:8px;border-top:3px solid #b07a3c');
+ var hd=mkEl('div','display:flex;justify-content:space-between;align-items:center;font-weight:bold;font-size:17px','گفت‌وگو');var cx=mkEl('button','','بستن ✕');hd.appendChild(cx);pn.appendChild(hd);
+ var box=mkEl('div','flex:1;overflow:auto;background:rgba(255,255,255,.08);border-radius:12px;padding:6px;text-align:right;font-size:15px');pn.appendChild(box);
+ var row=mkEl('div','display:flex;gap:8px');var ti=mkEl('input','flex:1;font-size:17px;padding:10px 12px;border-radius:12px;border:0');ti.maxLength=200;ti.placeholder='پیام…';var sb=mkEl('button','','ارسال');row.appendChild(ti);row.appendChild(sb);pn.appendChild(row);
+ document.body.appendChild(btn);document.body.appendChild(toast);document.body.appendChild(pn);
+ function setOpen(v){openP=v;pn.style.display=v?'flex':'none';if(v){unread=0;badge.style.display='none';box.scrollTop=box.scrollHeight}}
+ btn.onclick=function(){setOpen(!openP)};cx.onclick=function(){setOpen(false)};
+ function addMsg(m){
+  if(!m||typeof m.text!=='string'||typeof m.name!=='string'||blocked.indexOf(m.uid)>=0)return;
+  var line=mkEl('div','margin:5px 0;padding:5px 8px;border-radius:10px;background:rgba(255,255,255,.06)');line.setAttribute('data-uid',String(m.uid));
+  line.appendChild(mkEl('b','',m.name.slice(0,20)+': '));line.appendChild(mkEl('span','',m.text.slice(0,200)));
+  if(m.uid!==st.uid){
+   var rp=mkEl('button','font-size:11px;padding:2px 8px;margin-inline-start:8px;opacity:.8','گزارش');
+   rp.onclick=function(){st.db.ref('reports').push({room:code,uid:m.uid,text:m.text.slice(0,200),by:st.uid,ts:Date.now()}).then(function(){rp.textContent='ارسال شد'},function(){})};
+   var bk=mkEl('button','font-size:11px;padding:2px 8px;margin-inline-start:4px;opacity:.8','مسدود');
+   bk.onclick=function(){if(blocked.indexOf(m.uid)<0){blocked.push(m.uid);lsSet('gb_block',blocked)}Array.prototype.slice.call(box.children).forEach(function(c){if(c.getAttribute('data-uid')===String(m.uid))c.remove()})};
+   line.appendChild(rp);line.appendChild(bk)}
+  box.appendChild(line);box.scrollTop=box.scrollHeight;
+  if(m.uid!==st.uid&&m.ts>=t0-1500&&!openP){unread++;badge.textContent=String(unread);badge.style.display='inline-block';toast.textContent=m.name.slice(0,20)+': '+m.text.slice(0,80);toast.style.display='block';clearTimeout(tt2);tt2=setTimeout(function(){toast.style.display='none'},4000)}}
+ base.orderByChild('ts').limitToLast(30).on('child_added',function(sn2){addMsg(sn2.val())},function(){});
+ function send(){var now=Date.now();if(now-lastSend<1200)return;var t=cleanText(ti.value.trim()).slice(0,200);if(!t)return;lastSend=now;ti.value='';base.push({uid:st.uid,name:name,text:t,ts:now}).catch(function(){})}
+ sb.onclick=send;ti.addEventListener('keydown',function(e){if(e.key==='Enter')send()})}
 function makeNet(st,code){
  var base=st.db.ref('rooms/'+code+'/game'),HL={},off=0,k0=base.child('ev').push().key,pres=null,inflight=false,pend2=null;
  st.db.ref('.info/serverTimeOffset').on('value',function(sn){off=sn.val()||0});
