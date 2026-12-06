@@ -314,7 +314,7 @@ function genCode(){var r='',b=new Uint8Array(4);crypto.getRandomValues(b);for(va
 function claimSeat(st,code){var seats=st.db.ref('rooms/'+code+'/seats');function tryS(i){if(i>3)return Promise.reject(new Error('full'));return seats.child(String(i)).transaction(function(cur){return(cur===null||cur===undefined)?st.uid:undefined}).then(function(r){if(r.committed&&r.snapshot.val()===st.uid){seats.child(String(i)).onDisconnect().remove();return i}return tryS(i+1)},function(){return tryS(i+1)})}return tryS(0)}
 function joinRoom(st,code,name){return claimSeat(st,code).then(function(i){return st.db.ref('rooms/'+code+'/members/'+st.uid).set({name:name,ts:Date.now()}).then(function(){return i},function(e){st.db.ref('rooms/'+code+'/seats/'+i).remove().catch(function(){});throw e})})}
 function createRoom(st,name,code){var up={};up['host']=st.uid;up['created']=Date.now();up['seats/0']=st.uid;up['members/'+st.uid]={name:name,ts:Date.now()};return st.db.ref('rooms/'+code).update(up).then(function(){st.db.ref('rooms/'+code+'/seats/0').onDisconnect().remove();return code})}
-function quickMatch(st,name){var q=st.db.ref('quick'),role2=null,nc=genCode();return q.transaction(function(cur){var now=Date.now();if(cur&&cur.n<4&&now-cur.t<90000){role2='join';return{c:cur.c,n:cur.n+1,t:cur.t}}role2='create';return{c:nc,n:1,t:now}}).then(function(r){if(!r.committed)throw new Error('q');var v=r.snapshot.val();if(role2==='create')return createRoom(st,name,v.c);var tries=0;function go(){return joinRoom(st,v.c,name).then(function(){return v.c},function(e){if(++tries<6)return wait(1200).then(go);throw e})}return go()})}
+function quickMatch(st,name,size){var q=st.db.ref('quick/'+size),role2=null,nc=genCode();return q.transaction(function(cur){var now=Date.now();if(cur&&cur.n<size&&now-cur.t<90000){role2='join';return{c:cur.c,n:cur.n+1,t:cur.t}}role2='create';return{c:nc,n:1,t:now}}).then(function(r){if(!r.committed)throw new Error('q');var v=r.snapshot.val();if(role2==='create')return createRoom(st,name,v.c);var tries=0;function go(){return joinRoom(st,v.c,name).then(function(){return v.c},function(e){if(++tries<6)return wait(1200).then(go);throw e})}return go()})}
 var INP='font-size:20px;padding:12px 14px;border-radius:14px;border:0;text-align:center;width:240px;max-width:100%';
 var BIG='font-size:22px;padding:16px 26px;border-radius:18px;min-width:250px';
 function shareRoom(code,info){var url=PAGES_URL+'?room='+code,txt='بیا گله‌بازی کنیم! کد اتاق: '+code+'\n'+url;try{if(navigator.share){navigator.share({text:txt}).catch(function(){});return}}catch(e){}try{navigator.clipboard.writeText(txt).then(function(){info.textContent='متن دعوت کپی شد. در واتساپ یا تلگرام بفرست.'},function(){info.textContent=txt})}catch(e){info.textContent=txt}}
@@ -334,23 +334,23 @@ function openOnline(autoCode){
   var inp=mkEl('input',INP);inp.maxLength=20;inp.value=nameInit;o.appendChild(inp);
   var msg=mkEl('div','color:#ffd27a;min-height:28px;font-size:16px;max-width:360px');
   function nm(){var n=inp.value.trim().slice(0,20)||nameInit;lsSet('gb_name',n);return n}
-  function fail(e){fbReady=null;msg.textContent=(e&&e.message==='full')?'اتاق پر است یا پیدا نشد.':'وصل نشد. اینترنت را بررسی کن و دوباره بزن.'}
-  function enter(st,code,n){openLobby(o,st,code,n)}
-  var qb=mkEl('button',BIG,'⚡ بازی سریع');qb.onclick=function(){var n=nm();msg.textContent='در حال پیدا کردن بازیکن…';fbInit().then(function(st){return quickMatch(st,n).then(function(c){enter(st,c,n)})}).catch(fail)};o.appendChild(qb);
+  function fail(e){fbReady=null;msg.textContent=(e&&e.message==='full')?'اتاق پر است یا پیدا نشد.':'وصل نشد. اینترنت را بررسی کن و دوباره بزن.\n(کد خطا: '+((e&&(e.code||e.message))||'?')+')'}
+  function enter(st,code,n,size){openLobby(o,st,code,n,size)}
+  o.appendChild(mkEl('div','font-size:17px;font-weight:bold','⚡ بازی آنلاین با بازیکنان دیگر'));[2,3,4].forEach(function(z){var qb=mkEl('button',BIG,['','','۲ نفره','۳ نفره','۴ نفره'][z]);qb.onclick=function(){var n=nm();msg.textContent='در حال پیدا کردن بازیکن…';fbInit().then(function(st){return quickMatch(st,n,z).then(function(c){enter(st,c,n,z)})}).catch(fail)};o.appendChild(qb)});
   var cb2=mkEl('button',BIG,'👥 ساخت اتاق برای دوستان');cb2.onclick=function(){var n=nm();msg.textContent='در حال ساخت…';fbInit().then(function(st){var t=0;function tryC(){return createRoom(st,n,genCode()).catch(function(e){if(++t<4)return tryC();throw e})}return tryC().then(function(c){enter(st,c,n)})}).catch(fail)};o.appendChild(cb2);
   var ci=mkEl('input',INP+';letter-spacing:8px');ci.maxLength=4;ci.type='tel';ci.setAttribute('inputmode','numeric');ci.placeholder='کد ۴ رقمی';o.appendChild(ci);
   function doJoin(){var n=nm(),c=ci.value.replace(/[^0-9]/g,'');if(c.length!==4){msg.textContent='کد ۴ رقم است.';return}msg.textContent='در حال ورود…';fbInit().then(function(st){return joinRoom(st,c,n).then(function(){enter(st,c,n)})}).catch(fail)}
   var jb=mkEl('button',BIG,'🔢 ورود با کد');jb.onclick=doJoin;o.appendChild(jb);o.appendChild(msg);closeBtn();
   if(autoCode&&!view.auto){view.auto=true;ci.value=autoCode;doJoin()}}
  view()}
-function openLobby(o,st,code,myName){
+function openLobby(o,st,code,myName,size){
  o.textContent='';
  var base=st.db.ref('rooms/'+code),blocked=lsGet('gb_block',[]),lastSend=0,entered=false;
- o.appendChild(mkEl('div','font-size:30px;font-weight:bold','اتاق '+code));
+ o.appendChild(mkEl('div','font-size:30px;font-weight:bold',size?('بازی '+['','','۲','۳','۴'][size]+' نفره'):('اتاق '+code)));
  var cnt=mkEl('div','font-size:17px','');o.appendChild(cnt);
  var info=mkEl('div','font-size:14px;color:#ffd27a;min-height:22px;max-width:380px');o.appendChild(info);
  var sh=mkEl('button',BIG,'📨 دعوت دوستان');sh.onclick=function(){shareRoom(code,info)};o.appendChild(sh);
- var go=mkEl('button',BIG+';background:#2e9e4f;color:#fff','▶ شروع بازی');o.appendChild(go);
+ var go=mkEl('button',BIG+';background:#2e9e4f;color:#fff','▶ شروع بازی');o.appendChild(go);if(size){sh.style.display=go.style.display='none'}var autoGo=false;
  var box=mkEl('div','width:100%;max-width:460px;height:170px;overflow:auto;background:rgba(255,255,255,.08);border-radius:14px;padding:8px;text-align:right;font-size:15px');o.appendChild(box);
  var row=mkEl('div','display:flex;gap:8px;width:100%;max-width:460px');var ti=mkEl('input','flex:1;font-size:17px;padding:10px 12px;border-radius:12px;border:0');ti.maxLength=200;ti.placeholder='پیام…';
  var sb=mkEl('button','','ارسال');row.appendChild(ti);row.appendChild(sb);o.appendChild(row);
@@ -368,9 +368,10 @@ function openLobby(o,st,code,myName){
   box.appendChild(line);box.scrollTop=box.scrollHeight}
  var chatQ=base.child('chat').orderByChild('ts').limitToLast(60);
  chatQ.on('child_added',function(sn){addMsg(sn.val())},function(){info.textContent='خواندن پیام‌ها ناموفق بود.'});
- base.child('members').on('value',function(sn){var names=[];sn.forEach(function(c){var v=c.val();if(v&&v.name)names.push(String(v.name).slice(0,20))});cnt.textContent='بازیکنان ('+names.length+' از ۴): '+names.join('، ')});
+ base.child('members').on('value',function(sn){var names=[];sn.forEach(function(c){var v=c.val();if(v&&v.name)names.push(String(v.name).slice(0,20))});if(!size)cnt.textContent='بازیکنان ('+names.length+' از ۴): '+names.join('، ')});
  var first=true,g0=null,goRef=base.child('game/go');
- function cleanup(){chatQ.off();base.child('members').off();goRef.off()}
+ function cleanup(){chatQ.off();base.child('members').off();goRef.off();base.child('seats').off()}
+ if(size){info.textContent='منتظر بازیکنان دیگر… بازی خودکار شروع می‌شود.';base.child('seats').on('value',function(sn){var c=sn.numChildren();cnt.textContent='بازیکنان: '+c+' از '+size;if(c>=size&&!autoGo){autoGo=true;base.child('host').once('value').then(function(h){if(h.val()===st.uid)go.onclick()},function(){})}})}
  function enterGame(){if(entered)return;entered=true;cleanup();o.remove();try{ov.remove()}catch(e){}window.GB_NAME=myName;window.GB_ROOM={join:function(){return Promise.resolve(makeNet(st,code))}};HUM=[true,true,true,true];started=true;aiBusy=false;lpT=-1;goOnline('r')}
  goRef.on('value',function(sn){var v=sn.val();if(first){first=false;g0=v;return}if(v!==null&&v!==g0)enterGame()});
  go.onclick=function(){info.textContent='در حال شروع…';goRef.set(Date.now()).catch(function(){info.textContent='شروع نشد. دوباره بزن.'})};
