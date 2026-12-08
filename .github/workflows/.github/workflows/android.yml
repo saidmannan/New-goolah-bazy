@@ -1,1 +1,42 @@
 
+name: Android APK
+
+on: [workflow_dispatch]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Build
+        run: |
+          mkdir -p ../app/www
+          cp index.html ../app/www/
+          cp *.png *.jpg *.json sw.js ../app/www/ 2>/dev/null || true
+          cd ../app
+          npm init -y
+          npm install @capacitor/core@8 @capacitor/cli@8 @capacitor/android@8 @capacitor-community/admob@8
+          echo '{"appId":"com.smq.goolahbazy","appName":"Goolah Bazy","webDir":"www"}' > capacitor.config.json
+          npx cap add android
+          sed -i 's#</application>#<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-3940256099942544~3347511713"/></application>#' android/app/src/main/AndroidManifest.xml
+          npx cap sync android
+          cd android && ./gradlew assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk $GITHUB_WORKSPACE/goolah-bazy.apk
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: goolah-bazy
+          path: goolah-bazy.apk
+          if-no-files-found: error
