@@ -78,6 +78,22 @@ var wall=new THREE.Mesh(new THREE.PlaneGeometry(12,4.8),new THREE.MeshStandardMa
 var HEDGE=[];[-1,1].forEach(function(s){var h=new THREE.Mesh(new THREE.BoxGeometry(.4,.6,34),HM);h.position.set(s*5.2,.3,-5);HEDGE.push(h);S.add(h)});var hn=new THREE.Mesh(new THREE.BoxGeometry(10.8,.6,.4),HM);hn.position.set(0,.3,9.2);hn.userData.front=1;HEDGE.push(hn);S.add(hn);
 var lm=new THREE.MeshStandardMaterial({color:0x9a9a3a,roughness:1,side:THREE.DoubleSide}),lg=new THREE.PlaneGeometry(.07,.04);
 for(var i=0;i<0;i++){var x=(Math.random()-.5)*5,z=-11+Math.random()*16;if(inMatZone(x,z))continue;var lf=new THREE.Mesh(lg,lm);lf.rotation.set(-Math.PI/2,0,Math.random()*6);lf.position.set(x,H(x,z)+.003,z);S.add(lf)}
+(function(){
+var bc=document.createElement('canvas');bc.width=1024;bc.height=256;var bt=new THREE.CanvasTexture(bc);bt.encoding=THREE.sRGBEncoding;bt.anisotropy=8;
+function draw(){var x=bc.getContext('2d');x.fillStyle='#0f4c5c';x.fillRect(0,0,1024,256);x.strokeStyle='#e8b23a';x.lineWidth=12;x.strokeRect(10,10,1004,236);x.fillStyle='#e8b23a';for(var i=44;i<1000;i+=44){[34,222].forEach(function(y){x.beginPath();x.moveTo(i,y-8);x.lineTo(i+8,y);x.lineTo(i,y+8);x.lineTo(i-8,y);x.fill()})}x.textAlign='center';x.textBaseline='middle';x.direction='rtl';x.fillStyle='#fff';x.font='bold 54px Tahoma,Arial';x.fillText('برای درج تبلیغات به این شماره تماس بگیرید',512,98,940);x.direction='ltr';x.fillStyle='#ffe27a';x.font='bold 70px Tahoma,Arial';x.fillText('+93 799 888 847',512,172);bt.needsUpdate=true}
+draw();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(draw);
+var bm=new THREE.MeshBasicMaterial({map:bt}),bg=new THREE.PlaneGeometry(5.6,1.4),pg=new THREE.CylinderGeometry(.05,.05,1,8),pm=new THREE.MeshStandardMaterial({color:0x6b4a2b,roughness:1});
+function banner(x,y,z,ry,hide,front){var g=new THREE.Group(),p=new THREE.Mesh(bg,bm);g.add(p);[-2.8,2.8].forEach(function(px){var q=new THREE.Mesh(pg,pm);q.scale.y=y+.8;q.position.set(px,.8-(y+.8)/2,-.04);g.add(q)});g.position.set(x,y,z);g.rotation.y=ry;if(front)g.userData.front=1;if(hide)HEDGE.push(g);S.add(g)}
+[-13,-5,3].forEach(function(z){banner(-5.55,1.35,z,Math.PI/2,true);banner(5.55,1.35,z,-Math.PI/2,true)});
+banner(0,1.05,-18.9,0,false);banner(0,1.35,9.6,Math.PI,true,true);
+var cols=[0xd8433b,0xf2b632,0x2f9e6e,0x2f6fc4,0xf4efe2],fg=new THREE.BufferGeometry();fg.setAttribute('position',new THREE.Float32BufferAttribute([-.14,0,0,.14,0,0,0,-.32,0],3));
+var fm=cols.map(function(c){return new THREE.MeshBasicMaterial({color:c,side:THREE.DoubleSide})});
+for(var z=-17;z<=7;z+=8){for(var i=0;i<=24;i++){var u=i/24,f=new THREE.Mesh(fg,fm[i%5]);f.position.set(-5.7+11.4*u,3.7-.8*Math.sin(Math.PI*u),z);S.add(f)}[-5.7,5.7].forEach(function(px){var q=new THREE.Mesh(pg,pm);q.scale.y=3.75;q.position.set(px,1.87,z);S.add(q)})}
+var lm=new THREE.MeshStandardMaterial({color:0x3f6b35,roughness:1,flatShading:true}),cg=new THREE.ConeGeometry(.55,3.4,8);
+for(var k=0;k<14;k++){[-1,1].forEach(function(d){var t=new THREE.Mesh(cg,lm),h=.8+((k*7+d+9)%5)*.12;t.scale.set(1,h,1);t.position.set(d*(7+(k%3)*.5),1.7*h,-20+k*2.3);S.add(t)})}
+var mm=[0x7d8aa6,0x8f9bb4].map(function(c){return new THREE.MeshBasicMaterial({color:c,fog:false})});
+for(var n=0;n<18;n++){var a=n/18*Math.PI*2,hh=5+(n*5%7),m=new THREE.Mesh(new THREE.ConeGeometry(7+(n%3)*2,hh,5),mm[n%2]);m.position.set(Math.sin(a)*40,hh/2-.5,-5+Math.cos(a)*40);S.add(m)}
+})();
 var line=new THREE.Mesh(new THREE.PlaneGeometry(10,.03),new THREE.MeshBasicMaterial({color:0xf5efe0}));line.rotation.x=-Math.PI/2;line.position.set(0,H(0,7.5)+.004,7.5);S.add(line);
 
 /* balls */
