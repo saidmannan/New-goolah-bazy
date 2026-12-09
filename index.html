@@ -88,7 +88,14 @@ add(new THREE.BoxGeometry(3.72,2.09,.34),dm,0,y,-.13);add(bg,bm,0,y,.05);[-1,1].
 [-1.1,0,1.1].forEach(function(px){add(new THREE.BoxGeometry(.04,.04,.45),dm,px,y+1.12,.2);add(new THREE.BoxGeometry(.24,.08,.12),dm,px,y+1.15,.42);add(new THREE.BoxGeometry(.2,.02,.09),lt,px,y+1.105,.42)});
 add(new THREE.CylinderGeometry(.12,.16,y-1,14),sm,0,(y-1)/2,-.15);add(new THREE.CylinderGeometry(.34,.4,.18,14),dm,0,.09,-.15);
 g.position.set(x,0,z);g.rotation.y=ry;if(k)g.scale.setScalar(k);if(front)g.userData.front=1;if(hide)HEDGE.push(g);S.add(g)}
-[-13,-6,1].forEach(function(z){board(-6.8,2.4,z,Math.PI/2-.7,true);board(6.8,2.4,z,-Math.PI/2+.7,true)});
+function tri(x,y,z,ry){var g=new THREE.Group(),W=3.2,H=1.75,f=.87,co=Math.cos(f),si=Math.sin(f),az=1.2,bz=az-W*si;
+function add(p,geo,m,px,py,pz){var o=new THREE.Mesh(geo,m);o.position.set(px,py,pz);p.add(o);return o}
+[-1,1].forEach(function(d){var p=new THREE.Group();p.position.set(d*W/2*co,y,az-W/2*si);p.rotation.y=d*f;g.add(p);add(p,new THREE.BoxGeometry(W,H+.1,.1),dm,0,0,-.06);add(p,new THREE.PlaneGeometry(W-.1,H),bm,0,0,.01);
+[-1,1].forEach(function(e){add(p,new THREE.BoxGeometry(W,.09,.16),sm,0,e*(H/2+.05),-.03);add(p,new THREE.BoxGeometry(.07,H+.18,.16),sm,e*W/2,0,-.03)});add(p,new THREE.BoxGeometry(.24,.08,.14),dm,0,H/2+.14,.22);add(p,new THREE.BoxGeometry(.2,.02,.1),lt,0,H/2+.095,.22)});
+add(g,new THREE.BoxGeometry(2*W*co,H+.1,.08),dm,0,y,bz);
+add(g,new THREE.CylinderGeometry(.13,.17,y-.8,14),sm,0,(y-.8)/2,0);add(g,new THREE.CylinderGeometry(.34,.4,.18,14),dm,0,.09,0);
+g.position.set(x,0,z);g.rotation.y=ry;HEDGE.push(g);S.add(g)}
+[-13,-6,1].forEach(function(z){tri(-6.8,2.4,z,Math.PI/2);tri(6.8,2.4,z,-Math.PI/2)});
 board(0,2.4,9.8,Math.PI,true,true);
 var cols=[0xd8433b,0xf2b632,0x2f9e6e,0x2f6fc4,0xf4efe2],fg=new THREE.BufferGeometry();fg.setAttribute('position',new THREE.Float32BufferAttribute([-.14,0,0,.14,0,0,0,-.32,0],3));
 var fm=cols.map(function(c){return new THREE.MeshBasicMaterial({color:c,side:THREE.DoubleSide})});
