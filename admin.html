@@ -1,0 +1,14 @@
+<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>مدیریت گله‌بازی</title>
+<style>body{font-family:Tahoma,sans-serif;max-width:420px;margin:auto;padding:16px;background:#0f2a36;color:#fff}input,textarea,button{width:100%;box-sizing:border-box;font-size:17px;padding:12px;margin:6px 0;border-radius:10px;border:0}button{background:#e8b23a;font-weight:bold}.n{font-size:20px;margin:8px 0}</style></head><body>
+<h2>مدیریت گله‌بازی</h2><div id="in"><input id="e" type="email" placeholder="ایمیل" dir="ltr"><input id="p" type="password" placeholder="رمز" dir="ltr"><button id="go">ورود</button></div>
+<div id="out" hidden><div class="n">همهٔ بازیکنان: <b id="a">-</b></div><div class="n">۲۴ ساعت اخیر: <b id="d">-</b></div><div class="n">همین حالا: <b id="o">-</b></div><textarea id="t" rows="4" maxlength="300" placeholder="پیام برای همه"></textarea><button id="s">فرستادن پیام</button><button id="x">حذف پیام</button><p>UID:</p><input id="u" readonly dir="ltr"></div><p id="m"></p>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script>var FB_CFG={apiKey:'AIzaSyCaZUyglcwnZh3NbYKuyAwID7BUIAR1seE',authDomain:'goolah-bazy.firebaseapp.com',databaseURL:'https://goolah-bazy-default-rtdb.europe-west1.firebasedatabase.app',projectId:'goolah-bazy',appId:'1:259086655634:web:33e9c2569c881a7d17864b'};
+var app=firebase.initializeApp(FB_CFG,'admin'),au=app.auth(),db=app.database(),$=function(i){return document.getElementById(i)};
+function say(x){$('m').textContent=x}
+$('go').onclick=function(){say('…');au.signInWithEmailAndPassword($('e').value.trim(),$('p').value).catch(function(e){say('ورود نشد: '+e.code)})};
+au.onAuthStateChanged(function(u){if(!u)return;$('in').hidden=true;$('out').hidden=false;say('');$('u').value=u.uid;
+db.ref('admin/players').on('value',function(s){var l=Object.values(s.val()||{}),n=Date.now();$('a').textContent=l.length;$('d').textContent=l.filter(function(p){return n-p.last<864e5}).length;$('o').textContent=l.filter(function(p){return p.on}).length},function(){say('اجازه نیست. UID را در Rules بگذارید.')})});
+function send(t){db.ref('admin/msg').set({t:t,at:Date.now()}).then(function(){say('انجام شد ✓')},function(){say('اجازه نیست. Rules را بررسی کنید.')})}
+$('s').onclick=function(){var t=$('t').value.trim();if(t)send(t)};$('x').onclick=function(){send('')};
+</script></body></html>
