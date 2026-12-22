@@ -1,8 +1,13 @@
-name: Build Android APK
+name: Build Android APK and AAB
 on:
   workflow_dispatch:
   push:
     branches: [main]
+permissions:
+  contents: write
+env:
+  PACKAGE: com.goolahbazy.game
+  KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -15,13 +20,65 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+      - name: Check password secret
+        run: test -n "$KEY_PASSWORD" || (echo "KEY_PASSWORD secret is missing"; exit 1)
+      - name: Prepare signing key
+        run: |
+          set -e
+          KS="$RUNNER_TEMP/upload.keystore"
+          echo "KS_PATH=$KS" >> "$GITHUB_ENV"
+          if git ls-remote --exit-code --heads origin keys >/dev/null 2>&1; then
+            git fetch origin keys
+            git show origin/keys:upload.keystore.enc > "$RUNNER_TEMP/ks.enc"
+            openssl enc -d -aes-256-cbc -pbkdf2 -in "$RUNNER_TEMP/ks.enc" -out "$KS" -pass env:KEY_PASSWORD
+          else
+            keytool -genkeypair -keystore "$KS" -alias upload -keyalg RSA -keysize 2048 -validity 10000 -storepass:env KEY_PASSWORD -keypass:env KEY_PASSWORD -dname "CN=Said Qattali, O=SMQ, C=AF"
+            openssl enc -aes-256-cbc -pbkdf2 -salt -in "$KS" -out "$RUNNER_TEMP/ks.enc" -pass env:KEY_PASSWORD
+            D="$RUNNER_TEMP/keysrepo"
+            mkdir "$D"
+            cp "$RUNNER_TEMP/ks.enc" "$D/upload.keystore.enc"
+            cd "$D"
+            git init -q -b keys
+            git config user.name build
+            git config user.email build@example.com
+            git add .
+            git commit -q -m "encrypted upload key"
+            git push "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" keys
+          fi
       - run: node prepare.mjs
       - run: npm install
       - run: npx cap add android
       - run: npx cap sync android
-      - name: Build debug APK
-        run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - name: Configure Android
+        run: |
+          set -e
+          F=android/app/build.gradle
+          sed -i -E "s/applicationId \"[^\"]*\"/applicationId \"$PACKAGE\"/" $F
+          sed -i -E "s/versionCode [0-9]+/versionCode ${{ github.run_number }}/" $F
+          cat >> $F <<'EOF'
+          android {
+              signingConfigs {
+                  upload {
+                      storeFile file(System.getenv("KS_PATH"))
+                      storePassword System.getenv("KEY_PASSWORD")
+                      keyAlias "upload"
+                      keyPassword System.getenv("KEY_PASSWORD")
+                  }
+              }
+              buildTypes {
+                  release {
+                      signingConfig signingConfigs.upload
+                  }
+              }
+          }
+          EOF
+      - name: Build APK and AAB
+        run: cd android && chmod +x gradlew && ./gradlew assembleDebug bundleRelease
       - uses: actions/upload-artifact@v4
         with:
           name: GoolahBazy-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GoolahBazy-AAB
+          path: android/app/build/outputs/bundle/release/app-release.aab
