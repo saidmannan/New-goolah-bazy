@@ -124,6 +124,30 @@ var F=[];for(var i=0;i<280;i++){var b=BS[i%40];F.push([b[0]+(rnd()-.5)*.6,b[2]*(
 inst(sg,SM1,280,function(i){var f=F[i];du.position.set(f[0],f[1]/2,f[2]);du.scale.set(1,f[1],1);tc.setHex(0x3f7a28)});
 var N=[];inst(pg2,PM1,280,function(i){var f=F[i];du.position.set(f[0],f[1],f[2]);du.lookAt(f[0]-d*(.6+rnd()),f[1]+.5+rnd(),f[2]+(rnd()-.5)*2);du.rotateZ(rnd()*6);du.scale.setScalar(f[4]);N[i]=new THREE.Vector3(0,0,1).applyQuaternion(du.quaternion);tc.setHex([0xe8213c,0xff6f9f,0xffc61a,0xffffff,0xa766ff][f[3]])});
 inst(eg,EM,280,function(i){var f=F[i];du.position.set(f[0],f[1],f[2]).addScaledVector(N[i],.008);du.scale.setScalar(f[4]);tc.setHex(f[3]===2?0x8a4a10:0xffd21f)})});
+/* VISUAL_UPGRADE_STEP1: lightweight meadow detail, isolated from gameplay */
+[-1,1].forEach(function(side){
+ var meadow=new THREE.Group(),stemGeo=new THREE.CylinderGeometry(.006,.012,1,5),headGeo=new THREE.SphereGeometry(.025,7,5),petalGeo=new THREE.SphereGeometry(.035,7,5);
+ var stems=new THREE.InstancedMesh(stemGeo,new THREE.MeshLambertMaterial({color:0x477b2c}),150);
+ var heads=new THREE.InstancedMesh(headGeo,new THREE.MeshLambertMaterial({color:0xe6b84a}),150);
+ var petals=new THREE.InstancedMesh(petalGeo,new THREE.MeshLambertMaterial({color:0xffffff}),600);
+ var obj=new THREE.Object3D(),cc=new THREE.Color(),n0=0;
+ for(var q=0;q<150;q++){
+  var fx=side*(3.65+rnd()*1.05),fz=-18+rnd()*26;
+  if(Math.abs(fz+1)<1.1||Math.abs(fz+4)<1.1||Math.abs(fz+9)<1.1||Math.abs(fz+14)<1.1)continue;
+  var fh=.12+rnd()*.2,fy=H(fx,fz);
+  obj.position.set(fx,fy+fh/2,fz);obj.rotation.set(0,0,(rnd()-.5)*.22);obj.scale.set(1,fh,1);obj.updateMatrix();stems.setMatrixAt(q,obj.matrix);
+  obj.position.set(fx,fy+fh,fz);obj.scale.setScalar(.75+rnd()*.6);obj.updateMatrix();heads.setMatrixAt(q,obj.matrix);
+  var hue=[0xffd65a,0xffffff,0xf29ab5,0xc8a5ed][q%4];
+  for(var p=0;p<4;p++){
+   var a=p*Math.PI/2;
+   obj.position.set(fx+Math.cos(a)*.045,fy+fh,fz+Math.sin(a)*.045);
+   obj.rotation.set(0,a,0);obj.scale.set(.8,1,.65);obj.updateMatrix();petals.setMatrixAt(n0++,obj.matrix);
+   petals.setColorAt(n0-1,cc.setHex(hue));
+  }
+ }
+ stems.count=150;heads.count=150;petals.count=n0;
+ meadow.add(stems,heads,petals);S.add(meadow);FLW.push({g:meadow,d:side});
+});
 function nz(x,y){function h(i,j){var v=Math.sin(i*127.1+j*311.7)*43758.5453;return v-Math.floor(v)}var i=Math.floor(x),j=Math.floor(y),a=x-i,b=y-j;a=a*a*(3-2*a);b=b*b*(3-2*b);return(h(i,j)*(1-a)+h(i+1,j)*a)*(1-b)+(h(i,j+1)*(1-a)+h(i+1,j+1)*a)*b}
 function rg(x,z){var v=0,am=.55,f=.11;for(var o=0;o<5;o++){var r=1-Math.abs(2*nz(x*f+7*o,z*f)-1);v+=am*r*r;am*=.5;f*=2.1}return v}
 var NA=220,NR=26,pos=[],col=[],idx=[];for(var j=0;j<=NR;j++)for(var i=0;i<=NA;i++){var u=j/NR,a=i/NA*Math.PI*2,r=26+30*u,x=Math.sin(a)*r,z=-5+Math.cos(a)*r;pos.push(x,Math.pow(Math.sin(Math.PI*Math.min(1,u*.85)),1.4)*rg(x,z)*14-.3,z)}
